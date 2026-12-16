@@ -101,13 +101,10 @@ ind-visual-inspect/
 │   └── splits/                   # Train/val/test IDs and split metadata
 ├── docs/
 │   ├── assets/
-│   │   ├── surfacetrace-banner.svg
-│   │   └── inspection_workflow.svg
 │   ├── project-spec.md
 │   └── experiment-plan.md
 ├── reports/
 │   ├── dataset-audit.md
-│   ├── m2-progress.md
 │   ├── experiments/              # Archived run summaries
 │   └── figures/                  # Audit and preprocessing figures
 ├── scripts/
