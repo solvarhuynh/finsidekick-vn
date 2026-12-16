@@ -144,3 +144,89 @@ Quyết định: <chấp nhận / loại / xem lại, và vì sao>
 * Không test-time training, không pseudo-labelling trên test.
 * Không tìm kiếm kiến trúc ngoài ma trận đã liệt kê (ngân sách thời gian là 40 giờ).
 * Không tuyên bố sẵn sàng triển khai trước M5, và không có con số độ trễ trước khi đo thực tế.
+
+## 8. Quyết định triển khai M2 (2026-12-16)
+
+Phần này ghi lại các lựa chọn cụ thể đã hiện thực trong code M2 và lý do, để khi đọc kết quả
+có thể truy ngược về quyết định. Mọi thông số đều có trong file `configs/cls_*.yaml`; con số
+dưới đây chỉ để giải thích, không phải nguồn sự thật.
+
+### 8.1 Tiền xử lý
+
+- **Canvas `[448, 160]` (cao × rộng)**, giữ nguyên tỉ lệ ảnh (`ImageOps.pad`, nội suy BICUBIC).
+  Ảnh gốc có median 229 × 637 (rộng × cao) nên khi đưa vào canvas 160 × 448 thì ảnh được thu
+  nhỏ ~0.70 lần theo cạnh dài và không bị biến dạng. Vùng lỗi median 2.221 px vẫn còn ~1.100 px
+  — đủ chi tiết cho một bộ phân loại toàn ảnh.
+  - Từ chối 224 × 224: ép một ảnh 229 × 637 thành vuông làm méo hình học ~2.8 lần và mất
+    ~65% chi tiết theo cạnh dài; lỗi nhỏ (min 23 px) sẽ bị nhoè.
+  - Chi phí tính toán của 448 × 160 (71.680 px) lớn hơn 224² (50.176 px) ~1.4 lần — chấp nhận được.
+- **Padding bằng màu median của chính ảnh** (tính trên bản thu nhỏ 32 × 32), không phải màu đen:
+  viền đen tạo ra một cạnh tương phản nhân tạo mà lúc suy luận thật có thể không có.
+- **Chuẩn hoá ImageNet** (mean/std) cho cả hai họ mô hình, kể cả `small_cnn` từ đầu, để mọi
+  thí nghiệm dùng chung một tiền xử lý — chỉ kiến trúc/trọng số là biến số.
+- **Augmentation chỉ dùng cho A3** (huấn luyện): lật ngang (`hflip`), xoay ±3° (tô viền bằng màu
+  median), `ColorJitter` 0.2. Không lật dọc: lỗi trên bề mặt không có tính đối xứng trên–dưới rõ
+  ràng và lật dọc có thể tạo mẫu không thực tế. Không random crop: cắt ngẫu nhiên có thể cắt
+  mất đúng vùng lỗi nhỏ và biến ảnh DEFECT thành trông như PASS (nhãn sai).
+- **Không load split test** ở bất kỳ đâu trong pipeline huấn luyện. `ClassificationDataset` từ
+  chối `subset="test"`; `build_dataloaders` từ chối nếu id trong `train.txt`/`val.txt` có trường
+  `split != "train"` trong manifest — hai lớp bảo vệ độc lập, có test riêng.
+
+### 8.2 Mô hình
+
+| tên | mô tả | tham số học |
+|---|---|---|
+| `majority` | A0, không phải mạng nơ-ron: score hằng 0 → tất cả PASS | 0 |
+| `small_cnn` | 4 block conv (32/64/128/256, mỗi block 2× conv3×3 + BN + ReLU + maxpool), GAP, dropout 0.1, Linear(256, 1) | ~1.17 M |
+| `resnet18` | torchvision ResNet-18, trọng số ImageNet (hoặc random nếu `pretrained: false`), `fc` thay bằng Linear(512, 1) | ~11.18 M |
+
+Cả hai trả về logit shape `(B,)` (không phải xác suất; sigmoid chỉ áp dụng khi tính metric).
+
+### 8.3 Loss và tối ưu
+
+- **`BCEWithLogitsLoss`** — gộp sigmoid + binary cross-entropy, ổn định số học hơn
+  `sigmoid` rồi `BCELoss`. Target là 0/1.
+- **`pos_weight`**: `none` (mặc định A1, A2, A3), `auto` cho A1w/A4 = `(n_train − n_pos)/n_pos`
+  = (1.981 − 209)/209 ≈ 8.48, tính **chỉ từ split train**. Nó nhân số hạng lỗi của mẫu lỗi, để
+  model không đạt "accuracy tốt" bằng cách đoán PASS hết. `auto` làm tăng recall nhưng có thể
+  giảm precision; vì vậy nó là một biến thể riêng (A1w, A4) chứ không phải mặc định.
+- **Optimizer**: AdamW (A1: lr 1e-3; A2–A4: lr 3e-4; weight_decay 1e-4), **CosineAnnealingLR**
+  trên tổng số epoch. `grad_clip = 1.0` (cắt tổng norm gradient).
+- **AMP**: bật khi chạy CUDA (`autocast` + `GradScaler`); tự tắt trên CPU.
+- **Checkpoint / early stopping**: theo `val_average_precision` (AP trên validation), patience 5.
+  Không early-stop theo val loss vì loss bị chi phối bởi lớp đa số; AP mới phản ánh xếp hạng
+  mẫu lỗi so với mẫu bình thường. Checkpoint tốt nhất được nạp lại để tính metric cuối.
+
+### 8.4 Metrics và ngưỡng
+
+- **Average Precision (AP)** ở đây là *step-interpolated* (tương đương
+  `sklearn.metrics.average_precision_score`, tổng `(R_n − R_{n−1}) · P_n` trên ngưỡng phân biệt
+  được), **không phải** COCO 101-point interpolation, **không phải** diện tích hình thang dưới
+  đường precision–recall (trapezoidal PR-AUC cho số khác, thường cao hơn khi PR không đơn điệu).
+  Có test đối chiếu với scikit-learn (kể cả khi score bị trùng).
+- **ROC-AUC** định nghĩa Mann–Whitney (xác suất score lỗi > score bình thường + 0.5 khi bằng).
+- **Tại ngưỡng**: precision, recall, F1, specificity, balanced accuracy, confusion `tp/fp/tn/fn`,
+  **false accept rate** = `fn/(tp+fn)` (mẫu lỗi bị nhận nhầm là PASS — tốn kém nhất trong sản
+  xuất), **false reject rate** = `fp/(tn+fp)` (mẫu tốt bị loại).
+- **Chọn ngưỡng chỉ trên validation**, báo cáo 3 chính sách:
+  - `max_f1` (mặc định): ngưỡng tối đa F1.
+  - `recall_floor`: specificity cao nhất sao cho recall ≥ `recall_target`. `0.95` là **giả định
+    minh hoạ về nhu cầu vận hành**, không phải yêu cầu đã được xác nhận — cần người dùng chốt.
+  - `fixed` (dùng cho A0, ngưỡng 0.5) — vì score hằng nên không chọn ngưỡng được.
+- **Khoảng tin cậy 95%**: percentile bootstrap (1.000 lần, seed 42) trên validation để nhắc rằng
+  chỉ có 37 mẫu lỗi trong val → CI sẽ rộng, đặc biệt cho recall.
+
+### 8.5 Thay đổi so với ma trận ban đầu
+
+- Thêm **A1w** (`cls_a1w_smallcnn_weighted.yaml`): đối chứng có trọng số của A1, để tách hiệu
+  ứng kiến trúc khỏi hiệu ứng cân bằng lớp.
+- `A3` đưa vào kế hoạch ở M2 dưới dạng "ResNet-18 + augmentation"; chưa có kết quả.
+- Không đổi ID nào khác (A0, A1, A2, A4 giữ nguyên tên).
+
+### 8.6 Trạng thái (2026-12-16)
+
+- Pipeline huấn luyện/đánh giá đã hiện thực và kiểm chứng trên CPU (unit tests + smoke test).
+- **Chưa chạy thí nghiệm thật nào trên GPU.** Các con số CPU smoke trong `reports/m2-progress.md`
+  không phải kết quả thí nghiệm.
+- Dữ liệu thô chưa được đưa lên Modal Volume; cần làm một lần trước khi chạy thí nghiệm đầu tiên.
+- Thí nghiệm đầu tiên đề xuất: **A2 ResNet-18 pretrained**, seed 42, chờ duyệt.

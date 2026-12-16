@@ -1,0 +1,35 @@
+# A1w — same small CNN as A1, but imbalance-aware: BCEWithLogitsLoss(pos_weight=neg/pos)
+# with the weight computed on the training split only (1772 / 209 ≈ 8.48).
+experiment: A1w-smallcnn-weighted
+
+seed: 42
+
+model:
+  name: small_cnn
+  pretrained: false
+  dropout: 0.1
+
+data:
+  canvas: [448, 160]
+  num_workers: 8
+
+train:
+  epochs: 20
+  batch_size: 32
+  optimizer: adamw
+  lr: 0.001
+  weight_decay: 0.0001
+  scheduler: cosine
+  patience: 5
+  amp: true
+  grad_clip: 1.0
+  pos_weight: auto
+
+eval:
+  threshold_policy: max_f1
+  recall_target: 0.95
+  bootstrap_n: 1000
+  checkpoint_metric: average_precision
+
+output:
+  run_dir: runs

@@ -113,3 +113,63 @@ SYNTHETIC_TRAIN_IDS = [
     "10020",
     "10021",
 ]
+
+
+@pytest.fixture
+def tiny_classification_data(tmp_path):
+    """Miniature classification dataset: manifest + split id-lists + PNG images.
+
+    Defective panels contain a bright square on dark noise so a small CNN can
+    actually learn them in a handful of CPU epochs. Sizes vary to exercise the
+    aspect-ratio-preserving resize + pad path.
+    """
+    import json
+
+    root = tmp_path / "data"
+    images_dir = root / "images"
+    images_dir.mkdir(parents=True)
+    splits_dir = tmp_path / "splits"
+    splits_dir.mkdir()
+
+    rng = np.random.default_rng(0)
+    rows = []
+    ids_by_subset = {"train": [], "val": [], "test": []}
+
+    plan = (("train", 20, 8, "1"), ("val", 8, 3, "2"), ("test", 2, 1, "3"))
+    for subset, count, positives, prefix in plan:
+        for index in range(count):
+            sample_id = f"{prefix}{index:04d}"
+            label = 1 if index < positives else 0
+            width = 30 + index % 5
+            height = 92 + index % 9
+            pixels = rng.integers(40, 60, (height, width, 3), dtype=np.uint8)
+            if label:
+                pixels[height // 2 - 6 : height // 2 + 6, width // 2 - 3 : width // 2 + 3] = 230
+            Image.fromarray(pixels, mode="RGB").save(images_dir / f"{sample_id}.png")
+            rows.append(
+                {
+                    "sample_id": sample_id,
+                    "split": "test" if subset == "test" else "train",
+                    "image_path": f"images/{sample_id}.png",
+                    "mask_path": "",
+                    "width": width,
+                    "height": height,
+                    "label": label,
+                    "defect_area_px": 144 if label else 0,
+                }
+            )
+            ids_by_subset[subset].append(sample_id)
+
+    manifest = tmp_path / "manifest.jsonl"
+    manifest.write_text("\n".join(json.dumps(row) for row in rows) + "\n", encoding="utf-8")
+    for subset, ids in ids_by_subset.items():
+        (splits_dir / f"{subset}.txt").write_text("\n".join(ids) + "\n", encoding="utf-8")
+
+    return {
+        "root": root,
+        "manifest": manifest,
+        "splits": splits_dir,
+        "train_ids": ids_by_subset["train"],
+        "val_ids": ids_by_subset["val"],
+        "test_ids": ids_by_subset["test"],
+    }

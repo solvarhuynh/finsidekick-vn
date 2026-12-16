@@ -1,0 +1,27 @@
+# A0 — majority-class floor from docs/experiment-plan.md.
+# No optimisation: every validation sample is predicted PASS (score 0 < 0.5).
+# This is the number every real model must beat, and it shows why accuracy is useless.
+experiment: A0-majority-baseline
+
+seed: 42
+
+model:
+  name: majority
+  pretrained: false
+
+data:
+  canvas: [448, 160]
+  num_workers: 0
+
+train:
+  epochs: 0
+  batch_size: 64
+  amp: false
+
+eval:
+  threshold_policy: fixed
+  threshold: 0.5
+  bootstrap_n: 1000
+
+output:
+  run_dir: runs

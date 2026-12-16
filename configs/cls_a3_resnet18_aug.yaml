@@ -1,0 +1,38 @@
+# A3 — ResNet-18 + augmentation (vertical flip is intentionally absent: a scratch
+# has a physical orientation). Tests whether augmentation helps with 209 positives.
+experiment: A3-resnet18-augmented
+
+seed: 42
+
+model:
+  name: resnet18
+  pretrained: true
+
+data:
+  canvas: [448, 160]
+  num_workers: 8
+  augmentation:
+    hflip: true
+    rotation_degrees: 3.0
+    color_jitter: 0.2
+
+train:
+  epochs: 20
+  batch_size: 32
+  optimizer: adamw
+  lr: 0.0003
+  weight_decay: 0.0001
+  scheduler: cosine
+  patience: 5
+  amp: true
+  grad_clip: 1.0
+  pos_weight: none
+
+eval:
+  threshold_policy: max_f1
+  recall_target: 0.95
+  bootstrap_n: 1000
+  checkpoint_metric: average_precision
+
+output:
+  run_dir: runs

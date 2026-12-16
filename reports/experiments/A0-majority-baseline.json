@@ -1,0 +1,167 @@
+{
+  "config": {
+    "data": {
+      "augmentation": {
+        "color_jitter": 0.0,
+        "hflip": false,
+        "rotation_degrees": 0.0
+      },
+      "canvas": [
+        448,
+        160
+      ],
+      "num_workers": 0
+    },
+    "eval": {
+      "bootstrap_n": 1000,
+      "checkpoint_metric": "average_precision",
+      "recall_target": 0.95,
+      "threshold": 0.5,
+      "threshold_policy": "fixed"
+    },
+    "experiment": "A0-majority-baseline",
+    "model": {
+      "dropout": 0.0,
+      "name": "majority",
+      "pretrained": false
+    },
+    "output": {
+      "run_dir": "runs"
+    },
+    "seed": 42,
+    "train": {
+      "amp": false,
+      "batch_size": 64,
+      "epochs": 0,
+      "grad_clip": 0.0,
+      "lr": 0.0003,
+      "optimizer": "adamw",
+      "patience": 5,
+      "pos_weight": "none",
+      "scheduler": "cosine",
+      "weight_decay": 0.0001
+    }
+  },
+  "config_fingerprint": "8cabb4ba8436d4c69d1dd07117fd2d4942dbbd6cbfc6e4a8242575970232d914",
+  "environment": {
+    "cuda": false,
+    "device": "cpu",
+    "duration_s": 0.4109677999949781,
+    "peak_gpu_memory_gb": null,
+    "platform": "Windows-11-10.0.26300-SP0",
+    "python": "3.12.6",
+    "torch": "2.15.0+cpu"
+  },
+  "history": [],
+  "source": {
+    "data_root": "D:\\3-pp\\data\\raw\\KolektorSDD2",
+    "git_commit": "bca136a309f5f6dd679c4499ce1dfdb5531db7e3",
+    "manifest": "D:\\3-pp\\data\\manifests\\dataset_manifest.jsonl",
+    "split_counts": {
+      "test": {
+        "defect_free": 894,
+        "defect_rate": 0.10956175298804781,
+        "defective": 110,
+        "images": 1004
+      },
+      "train": {
+        "defect_free": 1772,
+        "defect_rate": 0.10550227158001009,
+        "defective": 209,
+        "images": 1981
+      },
+      "val": {
+        "defect_free": 313,
+        "defect_rate": 0.10571428571428572,
+        "defective": 37,
+        "images": 350
+      }
+    },
+    "split_files_sha256": {
+      "test.txt": "38857081d5037add4ed54281b4a2ee97b98010cfdd0c0183d32fa1576b1db93b",
+      "train.txt": "7c5324a60f2d9805ea8a7d49a1db02028e38eea8f71770011a3f659649f34a06",
+      "val.txt": "37d96f074db00ba99d5a8158f3f22fb6daacc1aabf33f64725767d81b071e716"
+    },
+    "split_seed": 42,
+    "splits_dir": "D:\\3-pp\\data\\splits"
+  },
+  "summary": {
+    "data": {
+      "augmentation": {
+        "color_jitter": 0.0,
+        "hflip": false,
+        "rotation_degrees": 0.0
+      },
+      "canvas": [
+        448,
+        160
+      ],
+      "manifest": "D:\\3-pp\\data\\manifests\\dataset_manifest.jsonl",
+      "train_positives": 209,
+      "train_prevalence": 0.10550227158001009,
+      "train_samples": 1981,
+      "val_positives": 37,
+      "val_prevalence": 0.10571428571428572,
+      "val_samples": 350
+    },
+    "experiment": "A0-majority-baseline",
+    "model": "majority",
+    "run_dir": "D:\\3-pp\\runs\\A0-majority-baseline",
+    "seed": 42,
+    "training": {
+      "duration_s": 0.0,
+      "epochs": 0,
+      "peak_gpu_memory_gb": null
+    },
+    "validation": {
+      "at_threshold": {
+        "balanced_accuracy": 0.5,
+        "f1": 0.0,
+        "false_accept_rate": 1.0,
+        "false_reject_rate": 0.0,
+        "fn": 37,
+        "fp": 0,
+        "precision": 0.0,
+        "recall": 0.0,
+        "specificity": 1.0,
+        "threshold": 0.5,
+        "tn": 313,
+        "tp": 0
+      },
+      "average_precision": 0.10571428571428572,
+      "bootstrap_ci_95": {
+        "average_precision": [
+          0.07428571428571429,
+          0.13714285714285715
+        ],
+        "f1": [
+          0.0,
+          0.0
+        ],
+        "recall": [
+          0.0,
+          0.0
+        ],
+        "roc_auc": [
+          0.5,
+          0.5
+        ],
+        "specificity": [
+          1.0,
+          1.0
+        ]
+      },
+      "n": 350,
+      "negatives": 313,
+      "positives": 37,
+      "prevalence": 0.10571428571428572,
+      "roc_auc": 0.5,
+      "threshold_selection": {
+        "feasible": true,
+        "policy": "fixed",
+        "recall_target": null,
+        "threshold": 0.5
+      }
+    }
+  }
+}
