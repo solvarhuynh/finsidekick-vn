@@ -1,20 +1,17 @@
-![SurfaceTrace AI](reports/figures/surfacetrace-banner.svg)
+![SurfaceTrace AI](docs/assets/surfacetrace-banner.svg)
 
 # Industrial Visual Inspection — KolektorSDD2
 
 Surface-defect inspection for manufactured metal components: a PASS/FAIL decision plus a
 pixel mask that localizes the defect, with every number traceable to a reproducible command.
 
-## Quy trình kiểm tra lỗi bề mặt
+## Surface Defect Inspection Workflow
 
-![Quy trình SurfaceTrace AI: ảnh gốc, mask chuẩn và ảnh chồng vùng lỗi; hai nhánh phân loại và phân vùng](reports/figures/inspection_workflow.png)
+![Original image → ground truth mask → defect overlay](docs/assets/inspection_workflow.svg)
 
-Ảnh minh họa dùng dữ liệu train thật: **ảnh gốc → mask chuẩn → chồng vùng lỗi**.
-Mask trong hình là ground truth của KolektorSDD2. Nhánh phân loại PASS/FAIL đã có code M2;
-nhánh phân vùng tạo mask dự đoán nằm trong kế hoạch M3.
+An actual training sample and its ground truth annotation, not model predictions.
 
-Xem [phân tích dự án và ý nghĩa tên SurfaceTrace AI](docs/repository-analysis-and-naming.md).
-Tạo lại hình bằng `python scripts/visualize_workflow.py`.
+Rebuild the figure with `python scripts/visualize_workflow.py`.
 
 **Status: M1 complete (dataset audit). M2.1–M2.2 complete — classification pipeline implemented and validated on CPU; awaiting approval for the first GPU training run. No model results yet.**
 
@@ -78,30 +75,48 @@ never produces placeholder statistics.
 
 ## Repository layout
 
-```
-configs/dataset.yaml        paths, expected counts, split parameters
-src/indvis/dataset.py       discovery, pairing, per-sample validation
-src/indvis/splits.py        stratified / group-aware validation split + manifests
-src/indvis/audit.py         statistics, duplicate & leakage checks, figures, report
-scripts/extract_dataset.py  archive -> data/raw (zip-slip guarded)
-scripts/audit_dataset.py    the audit entry point
-tests/                      synthetic-fixture unit tests
-docs/project-spec.md        product problem, objectives, architecture, metrics, criteria
-docs/experiment-plan.md     experiment matrix for classification and segmentation
-data/manifests/             per-sample manifest (JSONL) + summary (JSON)
-data/splits/                train/val/test id lists + splits.json
-reports/dataset-audit.md    generated audit report
-configs/cls_*.yaml          M2 classification experiment configs (A0–A4)
-src/indvis/classification.py  dataset, preprocessing, dataloaders (test split refused)
-src/indvis/models.py        SmallCNN, ResNet-18 binary head
-src/indvis/metrics.py       AP, ROC-AUC, confusion, threshold policies, bootstrap
-src/indvis/train.py         training/validation loop and run artefacts
-src/indvis/config.py        config loading, validation, fingerprint
-scripts/train_classifier.py local training CLI
-scripts/visualize_batch.py  preprocessed batch figure
-modal_app.py                Modal GPU integration (not yet executed remotely)
-reports/m2-progress.md      M2 status, evidence, proposed GPU run
-reports/experiments/        archived run summaries (JSON)
+```text
+ind-visual-inspect/
+├── README.md
+├── LICENSE
+├── pyproject.toml
+├── modal_app.py                  # Modal GPU training integration
+├── configs/
+│   ├── dataset.yaml              # Dataset paths, counts and split parameters
+│   └── cls_*.yaml                # Classification experiments (A0–A4)
+├── src/
+│   └── indvis/
+│       ├── __init__.py
+│       ├── dataset.py            # Image/mask pairing and validation
+│       ├── splits.py             # Stratified, group-aware splits
+│       ├── audit.py              # Statistics, duplicates and leakage checks
+│       ├── classification.py     # Preprocessing and train/val dataloaders
+│       ├── models.py             # SmallCNN and binary ResNet-18
+│       ├── metrics.py            # Metrics, thresholds and bootstrap
+│       ├── train.py              # Training loop and run artifacts
+│       └── config.py             # Configuration validation and fingerprint
+├── data/
+│   ├── raw/                      # Local dataset; gitignored
+│   ├── manifests/                # Audited samples and summary
+│   └── splits/                   # Train/val/test IDs and split metadata
+├── docs/
+│   ├── assets/
+│   │   ├── surfacetrace-banner.svg
+│   │   └── inspection_workflow.svg
+│   ├── project-spec.md
+│   └── experiment-plan.md
+├── reports/
+│   ├── dataset-audit.md
+│   ├── m2-progress.md
+│   ├── experiments/              # Archived run summaries
+│   └── figures/                  # Audit and preprocessing figures
+├── scripts/
+│   ├── extract_dataset.py
+│   ├── audit_dataset.py
+│   ├── train_classifier.py
+│   ├── visualize_batch.py
+│   └── visualize_workflow.py
+└── tests/                        # Unit tests using synthetic fixtures
 ```
 
 ## Reproducibility contract

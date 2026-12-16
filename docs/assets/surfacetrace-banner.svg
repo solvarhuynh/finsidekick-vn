@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="200" viewBox="0 0 1200 200" role="img" aria-labelledby="title">
+  <title id="title">SurfaceTrace AI</title>
+  <defs>
+    <linearGradient id="name-gradient" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#2589F5"/>
+      <stop offset="100%" stop-color="#F04E55"/>
+    </linearGradient>
+  </defs>
+  <text x="600" y="125" text-anchor="middle" fill="url(#name-gradient)" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="104" font-weight="700" letter-spacing="-3">SurfaceTrace AI</text>
+</svg>
