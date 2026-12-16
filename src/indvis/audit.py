@@ -564,7 +564,7 @@ def render_report(context: dict[str, object]) -> str:
         ("identical non-empty mask bitmaps within train", sum(1 for group in mask_groups if {m.split for m in group} == {"train"})),
         ("identical non-empty mask bitmaps within test", sum(1 for group in mask_groups if {m.split for m in group} == {"test"})),
         ("identical non-empty mask bitmaps across splits", spanning(mask_groups)),
-        ("all-zero masks (one per defect-free sample, by convention)", defect_free_total),
+        ("defect-free samples carrying an all-zero mask (excluded from duplicate analysis)", defect_free_total),
         (f"near-duplicate image pairs within a split (cosine ≥ {near.threshold})", near.n_within),
         (f"near-duplicate image pairs across splits (cosine ≥ {near.threshold})", near.n_cross),
         ("maximum cross-split image similarity", f"{near.max_cross_similarity:.3f}"),
