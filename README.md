@@ -1,5 +1,13 @@
 ![SurfaceTrace AI](docs/assets/surfacetrace-banner.svg)
 
+<p align="center">
+  <a href="https://www.python.org/"><img src="https://img.shields.io/badge/Python-3.11%2B-3776AB?style=flat&amp;logo=python&amp;logoColor=white&amp;labelColor=555555" alt="Python 3.11+" height="20"></a>
+  <a href="https://pytorch.org/"><img src="https://img.shields.io/badge/PyTorch-2.4%2B-EE4C2C?style=flat&amp;logo=pytorch&amp;logoColor=white&amp;labelColor=555555" alt="PyTorch 2.4+" height="20"></a>
+  <a href="https://pytorch.org/vision/stable/"><img src="https://img.shields.io/badge/torchvision-0.19%2B-EE4C2C?style=flat&amp;logo=pytorch&amp;logoColor=white&amp;labelColor=555555" alt="torchvision 0.19+" height="20"></a>
+  <a href="https://numpy.org/"><img src="https://img.shields.io/badge/NumPy-1.26%2B-013243?style=flat&amp;logo=numpy&amp;logoColor=white&amp;labelColor=555555" alt="NumPy 1.26+" height="20"></a>
+  <a href="https://scipy.org/"><img src="https://img.shields.io/badge/SciPy-1.11%2B-8CAAE6?style=flat&amp;logo=scipy&amp;logoColor=white&amp;labelColor=555555" alt="SciPy 1.11+" height="20"></a>
+</p>
+
 # Industrial Visual Inspection — KolektorSDD2
 
 Surface-defect inspection for manufactured metal components: a PASS/FAIL decision plus a
