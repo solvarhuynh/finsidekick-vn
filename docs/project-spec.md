@@ -1,134 +1,133 @@
-# Industrial Visual Inspection System — Project Specification
+# Hệ thống kiểm tra hình ảnh công nghiệp — Đặc tả dự án
 
-Version 1.0 · Milestone 1 · dataset: KolektorSDD2.
+Phiên bản 1.0 · Milestone 1 · bộ dữ liệu: KolektorSDD2.
 
-## 1. Product problem
+## 1. Bài toán sản phẩm
 
-A manufacturing line produces machined metal components. Some arrive with surface defects
-(scratches, spots, small surface breakdowns). Inspection today is manual: slow, tiring, and
-inconsistent between operators and shifts. The product goal is a repeatable visual inspection
-service that, for each part, returns
+Một dây chuyền sản xuất chi tiết kim loại. Một số chi tiết có lỗi bề mặt (vết xước, đốm, nứt
+bề mặt nhỏ). Hiện nay việc kiểm tra làm bằng tay: chậm, gây mỏi mắt và không nhất quán giữa
+các công nhân và ca làm việc. Mục tiêu sản phẩm là một dịch vụ kiểm tra hình ảnh có thể lặp lại,
+với mỗi chi tiết trả về:
 
-1. **PASS / FAIL** — the decision the line actually needs, and
-2. **a pixel mask** naming the region that caused the failure — what an operator needs to confirm
-   or override the decision, and what makes failures auditable instead of a black box.
+1. **PASS / FAIL** — quyết định mà dây chuyền thực sự cần, và
+2. **mask theo pixel** chỉ ra vùng gây lỗi — thứ công nhân cần để xác nhận hoặc ghi đè quyết định,
+   và là thứ khiến các ca lỗi có thể kiểm toán thay vì một hộp đen.
 
-The dataset is a stand-in for a real line: single camera, fixed lighting, one part family, images
-cropped to the region of interest (~230 × 640 px). Domain shift to a second line is explicitly
-out of scope.
+Bộ dữ liệu đóng vai một dây chuyền thật: một camera, chiếu sáng cố định, một họ chi tiết, ảnh
+được cắt đúng vùng quan tâm (~230 × 640 px). Miền chuyển sang một dây chuyền khác nằm ngoài
+phạm vi.
 
-## 2. ML objectives
+## 2. Mục tiêu ML
 
-Two tasks on the same data. They are kept separate because their failure costs and metrics differ,
-and because a localization result is only meaningful if it is scored as segmentation, not as a
-side-effect of classification.
+Hai task trên cùng dữ liệu. Chúng được tách riêng vì chi phí sai khác nhau và metric khác nhau,
+và vì kết quả định vị chỉ có ý nghĩa khi được chấm như bài toán segmentation, không phải như
+tác dụng phụ của phân loại.
 
-| task | input | output | primary metric |
+| task | đầu vào | đầu ra | metric chính |
 |---|---|---|---|
-| T1 — defect classification | full image | defect probability → PASS/FAIL at a chosen threshold | F1 and recall at a fixed false-positive rate |
-| T2 — defect segmentation | full image | per-pixel defect probability → mask at a chosen threshold | Dice / IoU, pixel ROC-AUC |
+| T1 — phân loại lỗi | toàn ảnh | xác suất lỗi → PASS/FAIL tại ngưỡng đã chọn | F1 và recall tại mức false-positive cố định |
+| T2 — phân vùng lỗi | toàn ảnh | xác suất lỗi từng pixel → mask tại ngưỡng đã chọn | Dice / IoU, pixel ROC-AUC |
 
-A part fails (T1) when the segmentation evidence or the classifier score crosses the operating
-point; the mask (T2) explains the failure. Both models must be independently evaluable.
+Một chi tiết bị đánh FAIL (T1) khi bằng chứng từ phân vùng hoặc điểm phân loại vượt ngưỡng vận
+hành; mask (T2) giải thích lý do bị fail. Cả hai model phải đánh giá được một cách độc lập.
 
-**Non-objectives (for now):** defect *type* classification (the dataset has a single defect class),
-defect size measurement in millimetres (no calibration), process control actions, multi-camera
-fusion, and any UI beyond the later inference milestone.
+**Không thuộc mục tiêu (hiện tại):** phân loại *loại* lỗi (bộ dữ liệu chỉ có một lớp lỗi),
+đo kích thước lỗi bằng milimét (chưa hiệu chuẩn), hành động điều khiển quá trình, kết hợp nhiều
+camera, và mọi giao diện người dùng ngoài milestone dịch vụ suy luận sau này.
 
-## 3. Technical architecture
+## 3. Kiến trúc kỹ thuật
 
 ```
-raw archive ──► audit ──► manifest ──► splits ──► dataloaders ──► model ──► evaluation
-  (local)      (M1)        (M1)         (M1)                       (M2/M3)
+archive thô ──► audit ──► manifest ──► splits ──► dataloader ──► model ──► đánh giá
+   (cục bộ)     (M1)        (M1)        (M1)                        (M2/M3)
 ```
 
-* **Data layer (this milestone).** Discovery is driven by the layout observed on disk, not by
-  assumptions: `train/<id>.png` + `train/<id>_GT.png`. Every image has a mask; defect-free parts
-  carry an all-zero mask, so labels come from mask content. Nothing is repaired silently:
-  anomalies are reported and excluded from the manifest.
-* **Model layer (M2/M3).** PyTorch. T1: ImageNet-pretrained CNN (ResNet-18 / EfficientNet-B0 class
-  of models) producing one logit. T2: U-Net with a pretrained encoder producing one logit per pixel.
-  Mixed supervision (image labels only) is a stretch goal, not a plan.
-* **Training.** GPU on Modal. Config-driven runs (`configs/`), fixed seeds, per-run logs, no
-  notebooks as source of truth. Checkpoints and runs are never committed.
-* **Evaluation.** Validation selects thresholds and hyperparameters; the test set is evaluated once
-  per model family, with val and test reported side by side.
-* **Serving (M5).** Exported TorchScript/ONNX model behind a small FastAPI service with a stated
-  latency budget. Not started, not designed in detail yet.
-* **MLOps.** Reproducibility is carried by artefacts, not memory: config file, manifest hash,
-  split hash, git commit, seed and metrics in one results record per run.
+* **Tầng dữ liệu (milestone này).** Discovery dựa trên cấu trúc quan sát được trên đĩa, không
+  dựa trên giả định: `train/<id>.png` + `train/<id>_GT.png`. Mọi ảnh đều có mask; chi tiết không
+  lỗi mang mask toàn số 0, nên nhãn được suy từ nội dung mask. Không sửa gì âm thầm: anomaly
+  được báo cáo và loại khỏi manifest.
+* **Tầng model (M2/M3).** PyTorch. T1: CNN pretrained ImageNet (nhóm ResNet-18 / EfficientNet-B0)
+  cho một logit. T2: U-Net với encoder pretrained cho một logit mỗi pixel. Mixed supervision
+  (chỉ dùng nhãn ảnh) là mục tiêu mở rộng, không nằm trong kế hoạch.
+* **Huấn luyện.** GPU trên Modal. Run điều khiển bằng config (`configs/`), seed cố định, log
+  theo từng run, notebook không phải nguồn sự thật. Checkpoint và run không bao giờ commit.
+* **Đánh giá.** Validation chọn ngưỡng và siêu tham số; test set chỉ được đánh giá một lần cho
+  mỗi họ model, báo cáo val và test đặt cạnh nhau.
+* **Phục vụ (M5).** Xuất model TorchScript/ONNX sau một dịch vụ FastAPI nhỏ với ngân sách độ trễ
+  nêu rõ. Chưa bắt đầu, chưa thiết kế chi tiết.
+* **MLOps.** Tái lập được mang bằng artifact, không bằng trí nhớ: file config, hash manifest,
+  hash split, git commit, seed và metric trong một bản ghi kết quả cho mỗi run.
 
-## 4. Milestone scope
+## 4. Phạm vi milestone
 
-**M1 — setup and data audit (this milestone).**
+**M1 — thiết lập và audit dữ liệu (milestone này).**
 
-In scope: repository skeleton, project spec and experiment plan, dataset inspection/audit script,
-machine-readable manifest, reproducible stratified validation split from the official training set
-only, example visualizations from training data, focused unit tests on synthetic fixtures, and the
-audit report.
+Trong phạm vi: khung repository, đặc tả dự án và kế hoạch thực nghiệm, script kiểm tra/audit dữ
+liệu, manifest đọc được bằng máy, validation split stratified tái lập được chỉ từ training set
+chính thức, minh hoạ mẫu từ dữ liệu train, unit test tập trung trên fixture tổng hợp, và báo cáo
+audit.
 
-Out of scope: any model, any training loop, any API, frontend, dashboard, Modal deployment,
-container image, or analysis that would need a trained model.
+Ngoài phạm vi: mọi model, mọi vòng lặp huấn luyện, mọi API, frontend, dashboard, triển khai
+Modal, container image, hay phân tích cần đến model đã huấn luyện.
 
-Completion criterion: every number in `reports/dataset-audit.md` is reproduced by one command on a
-fresh checkout with the archive in place, and the unit tests pass without the dataset present.
+Tiêu chí hoàn thành: mọi con số trong `reports/dataset-audit.md` được tái lập bằng một lệnh trên
+bản checkout mới khi đã có archive, và unit test pass mà không cần dataset.
 
-## 5. Evaluation metrics
+## 5. Metric đánh giá
 
-**T1 — classification.** Defect prevalence is ~10.7%, so accuracy is meaningless.
+**T1 — phân loại.** Tỉ lệ lỗi ~10,7%, nên accuracy vô nghĩa.
 
-* PR-AUC and ROC-AUC (threshold-free).
-* F1 at the operating threshold selected on validation.
-* Recall at FPR ≤ 1% and ≤ 5% (fixed-cost operating points, comparable across models).
-* Confusion matrix at the chosen operating point, false-negative examples reviewed.
-* Uncertainty: bootstrap 95% CI over the test set, and mean ± std over ≥ 3 seeds for training variance.
+* PR-AUC và ROC-AUC (không phụ thuộc ngưỡng).
+* F1 tại ngưỡng vận hành được chọn trên validation.
+* Recall tại FPR ≤ 1% và ≤ 5% (các điểm vận hành chi phí cố định, so sánh được giữa các model).
+* Confusion matrix tại ngưỡng vận hành đã chọn, có xem lại các ca false-negative.
+* Bất định: bootstrap 95% CI trên test set, và trung bình ± độ lệch chuẩn qua ≥ 3 seed cho phương sai huấn luyện.
 
-**T2 — segmentation.**
+**T2 — phân vùng.**
 
-* Dice and IoU at the validation-selected pixel threshold.
-* Pixel ROC-AUC, and per-image best Dice (localization quality independent of threshold calibration).
-* Region-level: fraction of defective images with at least one predicted region overlapping the
-  ground truth at IoU ≥ 0.1 and ≥ 0.3 (defect *found* vs defect *well outlined*).
-* Every metric reported with the same preprocessing and resize policy used at inference.
+* Dice và IoU tại ngưỡng pixel chọn trên validation.
+* Pixel ROC-AUC, và per-image best Dice (chất lượng định vị không phụ thuộc hiệu chuẩn ngưỡng).
+* Mức vùng: tỉ lệ ảnh lỗi có ít nhất một vùng dự đoán chồng lấn ground truth tại IoU ≥ 0,1 và
+  ≥ 0,3 (lỗi *được tìm thấy* so với lỗi *được khoanh đúng*).
+* Mọi metric được báo cáo với cùng tiền xử lý và chính sách resize dùng lúc suy luận.
 
-## 6. Success criteria
+## 6. Tiêu chí thành công
 
-Provisional, to be re-anchored after the first baseline run rather than adjusted afterwards:
+Tạm thời, sẽ được neo lại sau lần chạy baseline đầu tiên chứ không được chỉnh sau đó:
 
-| criterion | target |
+| tiêu chí | mục tiêu |
 |---|---|
-| T1 test F1 | ≥ 0.95 |
-| T1 test recall at FPR ≤ 5% | ≥ 0.95 |
-| T2 test Dice | ≥ 0.60 |
-| T2 defect localization (IoU ≥ 0.1) | ≥ 0.90 of defective images |
-| Engineering | audit + splits reproducible from one command; no test-set peeking; all reported numbers generated by a script |
+| T1 test F1 | ≥ 0,95 |
+| T1 test recall tại FPR ≤ 5% | ≥ 0,95 |
+| T2 test Dice | ≥ 0,60 |
+| T2 định vị lỗi (IoU ≥ 0,1) | ≥ 0,90 số ảnh lỗi |
+| Kỹ thuật | audit + split tái lập bằng một lệnh; không "liếc" test set; mọi số báo cáo do script sinh ra |
 
-If a target is missed, the honest outcome is a documented negative result with an error analysis,
-not a revised target. Targets are allowed to be revised only *before* the baseline is run.
+Nếu trượt mục tiêu, kết quả trung thực là một kết quả âm tính có ghi chép kèm phân tích lỗi,
+không phải một mục tiêu bị sửa. Mục tiêu chỉ được phép sửa *trước khi* chạy baseline.
 
-## 7. Risks and known limitations
+## 7. Rủi ro và hạn chế đã biết
 
-* **Small positive class.** 356 defective samples total; per-class estimates carry wide CIs, and
-  small metric differences between models can be noise. Mitigations: repeated seeds, bootstrap CIs,
-  fixed operating points.
-* **Single-domain data.** One part family, one lighting setup, cropped images. Any claim about
-  generalization beyond this domain is unsupported.
-* **Annotation granularity.** One mask per defective image (up to 3 connected components observed).
-  There is no defect-type label, and no guarantee that every tiny surface irregularity was annotated.
-* **Threshold sensitivity.** Both tasks need an explicit operating point; results without a stated
-  threshold are not comparable.
-* **Reproducibility hazards.** Non-deterministic CUDA kernels; resized images whose interpolation is
-  undocumented; silent dataset drift. Mitigations: manifest hashes, recorded preprocessing, fixed seeds.
-* **License.** CC BY-NC-SA 4.0: non-commercial only; this is a research/portfolio project, not a
-  product for sale.
+* **Lớp dương nhỏ.** Tổng cộng 356 mẫu lỗi; ước lượng theo lớp có CI rộng, khác biệt metric nhỏ
+  giữa các model có thể chỉ là nhiễu. Giảm nhẹ: lặp seed, bootstrap CI, điểm vận hành cố định.
+* **Dữ liệu một miền.** Một họ chi tiết, một thiết lập chiếu sáng, ảnh đã cắt. Mọi tuyên bố về
+  khả năng tổng quát hoá ngoài miền này đều không có cơ sở.
+* **Độ chi tiết annotation.** Mỗi ảnh lỗi có một mask (tối đa 3 thành phần liên thông quan sát
+  được). Không có nhãn loại lỗi, và không đảm bảo mọi bất thường bề mặt nhỏ đều được gán nhãn.
+* **Nhạy cảm ngưỡng.** Cả hai task cần một điểm vận hành tường minh; kết quả không nêu ngưỡng
+  thì không so sánh được.
+* **Rủi ro tái lập.** CUDA kernel không tất định; ảnh resize nhưng interpolation không được ghi
+  lại; dữ liệu trôi âm thầm. Giảm nhẹ: hash manifest, ghi lại tiền xử lý, seed cố định.
+* **Giấy phép.** CC BY-NC-SA 4.0: chỉ phi thương mại; đây là project nghiên cứu/portfolio, không
+  phải sản phẩm để bán.
 
-## 8. Deliverables by milestone
+## 8. Sản phẩm bàn giao theo milestone
 
-| milestone | deliverable | evidence of success |
+| milestone | sản phẩm | bằng chứng thành công |
 |---|---|---|
-| M1 | audit report, manifest, splits, spec, plan | one-command reproduction, tests pass |
-| M2 | classification baselines and threshold study | results table with val + test, CIs |
-| M3 | segmentation baselines | Dice/IoU table, overlay gallery |
-| M4 | optimization (export, batching, latency) | measured latency and accuracy delta |
-| M5 | inference service | reproducible service + smoke test |
-| M6 | final report | decisions, negative results, retrospective |
+| M1 | báo cáo audit, manifest, splits, đặc tả, kế hoạch | tái lập bằng một lệnh, test pass |
+| M2 | baseline phân loại và nghiên cứu ngưỡng | bảng kết quả val + test, có CI |
+| M3 | baseline phân vùng lỗi | bảng Dice/IoU, gallery overlay |
+| M4 | tối ưu (export, batching, latency) | độ trễ đo được và chênh lệch accuracy |
+| M5 | dịch vụ suy luận | dịch vụ tái lập được + smoke test |
+| M6 | báo cáo cuối | quyết định, kết quả âm tính, hồi tưởng |
