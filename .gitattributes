@@ -1,0 +1,4 @@
+# Keep every text artefact byte-stable across platforms: the audit records
+# SHA-256 hashes of the split id-lists, which must not depend on checkout OS.
+* text=auto eol=lf
+*.png binary

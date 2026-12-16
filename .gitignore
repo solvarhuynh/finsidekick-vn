@@ -1,0 +1,33 @@
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.venv/
+venv/
+*.egg-info/
+build/
+dist/
+
+# Data: raw datasets and archives never enter version control.
+# Manifests and split id-lists (metadata) are committed on purpose.
+data/raw/*
+!data/raw/.gitkeep
+*.zip
+
+# Model artefacts and run outputs
+checkpoints/
+*.pt
+*.pth
+*.ckpt
+*.onnx
+runs/
+outputs/
+
+# Local environment / editors
+.env
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

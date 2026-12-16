@@ -1,0 +1,240 @@
+{
+  "anomalies": [
+    {
+      "detail": "does not match the image or mask pattern",
+      "kind": "unparsed_filename",
+      "path": "train/10301 (copy).png",
+      "split": "train"
+    },
+    {
+      "detail": "does not match the image or mask pattern",
+      "kind": "unparsed_filename",
+      "path": "train/10301_GT (copy).png",
+      "split": "train"
+    }
+  ],
+  "dataset": {
+    "archive": "data/KolektorSDD2.zip",
+    "archive_sha256": "edcdb486809b24f1d17b785e30c52fafc5999554dd5fe18ddf77b61ceb6f36a8",
+    "citation": "Bo\u017ei\u010d, Tabernik, Sko\u010daj. \"Mixed supervision for surface-defect detection: from weakly to fully supervised learning\". Computers in Industry 131 (2021).",
+    "license": "CC BY-NC-SA 4.0 (non-commercial, attribution + share-alike)",
+    "name": "KolektorSDD2",
+    "root": "data/raw/KolektorSDD2",
+    "root_entries": [
+      {
+        "name": "split_weakly_0.pyb",
+        "type": "file"
+      },
+      {
+        "name": "split_weakly_126.pyb",
+        "type": "file"
+      },
+      {
+        "name": "split_weakly_16.pyb",
+        "type": "file"
+      },
+      {
+        "name": "split_weakly_246.pyb",
+        "type": "file"
+      },
+      {
+        "name": "split_weakly_53.pyb",
+        "type": "file"
+      },
+      {
+        "name": "test",
+        "type": "directory"
+      },
+      {
+        "name": "train",
+        "type": "directory"
+      }
+    ]
+  },
+  "duplicates": {
+    "image_groups": 0,
+    "image_hash_shared": {
+      "test::train": 0
+    },
+    "mask_groups": 0,
+    "mask_hash_shared": {
+      "test::train": 0
+    }
+  },
+  "files": {
+    "report": "reports/dataset-audit.md",
+    "splits": "D:/3-pp/data/splits/splits.json"
+  },
+  "generated_at": "2026-12-16 06:52 UTC",
+  "manifest": {
+    "n_samples": 3335,
+    "path": "D:/3-pp/data/manifests/dataset_manifest.jsonl",
+    "sha256": "94dbe5f7a71633388721cbe4453d827f85d6755e4f173a845322618de4750288"
+  },
+  "near_duplicates": {
+    "cross_split_pairs": 0,
+    "max_cross_similarity": 0.9317358732223511,
+    "method": "32x32 grayscale, mean-centred, cosine similarity",
+    "threshold": 0.95,
+    "within_split_pairs": 0
+  },
+  "raw_counts": {
+    "test": {
+      "images": 1004,
+      "masks": 1004,
+      "unparsed": 0
+    },
+    "train": {
+      "images": 2331,
+      "masks": 2331,
+      "unparsed": 2
+    }
+  },
+  "splits": {
+    "counts": {
+      "test": {
+        "defect_free": 894,
+        "defect_rate": 0.10956175298804781,
+        "defective": 110,
+        "images": 1004
+      },
+      "train": {
+        "defect_free": 1772,
+        "defect_rate": 0.10550227158001009,
+        "defective": 209,
+        "images": 1981
+      },
+      "val": {
+        "defect_free": 313,
+        "defect_rate": 0.10571428571428572,
+        "defective": 37,
+        "images": 350
+      }
+    },
+    "n_groups": 0,
+    "near_duplicate_cosine": 0.95,
+    "seed": 42,
+    "source": {
+      "test": "official test (frozen)",
+      "train": "official train (minus val)",
+      "val": "official train"
+    },
+    "strategy": "stratified-by-label, group-aware on near-duplicates",
+    "val_fraction": 0.15
+  },
+  "stray_matches": [
+    {
+      "duplicate_of": "10301",
+      "kind": "image",
+      "path": "train/10301 (copy).png"
+    },
+    {
+      "duplicate_of": "10301",
+      "kind": "mask",
+      "path": "train/10301_GT (copy).png"
+    }
+  ],
+  "summary": {
+    "id_overlaps": {
+      "test::train": 0
+    },
+    "splits": {
+      "test": {
+        "annotation": {
+          "area_px": {
+            "max": 43869.0,
+            "median": 2435.0,
+            "min": 87.0,
+            "p25": 1209.75,
+            "p75": 5195.75
+          },
+          "fraction": {
+            "max": 0.30157977231479954,
+            "median": 0.016478864289752235,
+            "min": 0.0005949816376356661,
+            "p25": 0.008391823466584411,
+            "p75": 0.03669082825550132
+          },
+          "n_defective": 110,
+          "regions": {
+            "histogram": {
+              "1": 103,
+              "2": 5,
+              "3": 2
+            },
+            "max": 3,
+            "mean": 1.0818181818181818,
+            "median": 1.0
+          }
+        },
+        "defect_free": 894,
+        "defect_rate": 0.10956175298804781,
+        "defective": 110,
+        "height": {
+          "max": 665.0,
+          "median": 637.0,
+          "min": 597.0,
+          "p25": 633.0,
+          "p75": 641.0
+        },
+        "images": 1004,
+        "imbalance_neg_per_pos": 8.127272727272727,
+        "width": {
+          "max": 241.0,
+          "median": 230.0,
+          "min": 195.0,
+          "p25": 228.0,
+          "p75": 231.0
+        }
+      },
+      "train": {
+        "annotation": {
+          "area_px": {
+            "max": 43011.0,
+            "median": 2221.5,
+            "min": 23.0,
+            "p25": 968.25,
+            "p75": 4997.25
+          },
+          "fraction": {
+            "max": 0.2983870408269451,
+            "median": 0.015188894213818244,
+            "min": 0.00017085382341143086,
+            "p25": 0.006625471512488686,
+            "p75": 0.0339661326467705
+          },
+          "n_defective": 246,
+          "regions": {
+            "histogram": {
+              "1": 221,
+              "2": 21,
+              "3": 4
+            },
+            "max": 3,
+            "mean": 1.1178861788617886,
+            "median": 1.0
+          }
+        },
+        "defect_free": 2085,
+        "defect_rate": 0.10553410553410554,
+        "defective": 246,
+        "height": {
+          "max": 660.0,
+          "median": 637.0,
+          "min": 602.0,
+          "p25": 632.0,
+          "p75": 641.0
+        },
+        "images": 2331,
+        "imbalance_neg_per_pos": 8.475609756097562,
+        "width": {
+          "max": 241.0,
+          "median": 229.0,
+          "min": 184.0,
+          "p25": 228.0,
+          "p75": 231.0
+        }
+      }
+    }
+  }
+}

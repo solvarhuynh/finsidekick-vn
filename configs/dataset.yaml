@@ -1,0 +1,38 @@
+# Dataset configuration for the dataset audit (Milestone 1).
+# Paths are relative to the repository root.
+
+dataset:
+  name: KolektorSDD2
+  root: data/raw/KolektorSDD2
+  archive: data/KolektorSDD2.zip
+  splits: [train, test]
+  # Naming convention verified on disk before this parser was written.
+  image_pattern: '^(?P<sample_id>\d+)\.png$'
+  mask_pattern: '^(?P<sample_id>\d+)_GT\.png$'
+  mask_threshold: 127
+  # Published on the official download page. The audit asserts these numbers;
+  # they are never copied into results without being measured.
+  expected:
+    train: {images: 2331, defective: 246}
+    test: {images: 1004, defective: 110}
+  license: "CC BY-NC-SA 4.0 (non-commercial, attribution + share-alike)"
+  citation: >-
+    Božič, Tabernik, Skočaj. "Mixed supervision for surface-defect detection:
+    from weakly to fully supervised learning". Computers in Industry 131 (2021).
+  source: https://www.vicos.si/Downloads/KolektorSDD2/
+
+audit:
+  near_duplicate_size: 32
+  near_duplicate_cosine: 0.95
+  example_count: 4
+  example_seed: 42
+  manifest: data/manifests/dataset_manifest.jsonl
+  summary: data/manifests/dataset_summary.json
+  report: reports/dataset-audit.md
+  figures_dir: reports/figures
+
+splits:
+  validation_fraction: 0.15
+  seed: 42
+  strategy: stratified-by-label, group-aware on near-duplicates
+  output_dir: data/splits

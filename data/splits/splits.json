@@ -1,0 +1,38 @@
+{
+  "counts": {
+    "test": {
+      "defect_free": 894,
+      "defect_rate": 0.10956175298804781,
+      "defective": 110,
+      "images": 1004
+    },
+    "train": {
+      "defect_free": 1772,
+      "defect_rate": 0.10550227158001009,
+      "defective": 209,
+      "images": 1981
+    },
+    "val": {
+      "defect_free": 313,
+      "defect_rate": 0.10571428571428572,
+      "defective": 37,
+      "images": 350
+    }
+  },
+  "files_sha256": {
+    "test.txt": "38857081d5037add4ed54281b4a2ee97b98010cfdd0c0183d32fa1576b1db93b",
+    "train.txt": "7c5324a60f2d9805ea8a7d49a1db02028e38eea8f71770011a3f659649f34a06",
+    "val.txt": "37d96f074db00ba99d5a8158f3f22fb6daacc1aabf33f64725767d81b071e716"
+  },
+  "generated_by": "src/indvis/splits.py",
+  "n_groups": 0,
+  "near_duplicate_cosine": 0.95,
+  "seed": 42,
+  "source": {
+    "test": "official test (frozen)",
+    "train": "official train (minus val)",
+    "val": "official train"
+  },
+  "strategy": "stratified-by-label, group-aware on near-duplicates",
+  "val_fraction": 0.15
+}
